@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Exam - Proctoring Active</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="exam-layout">
+
+    <!-- Header -->
+    <header class="exam-header">
+      <div class="logo">📝 Proctoring System</div>
+      <div class="exam-info">
+        <span>Student: <strong id="studentName">Loading...</strong></span>
+        <span>Exam: <strong>Data Structures Final</strong></span>
+        <div class="timer" id="timer">45:00</div>
+      </div>
+      <!-- Small Camera in Header -->
+      <div class="header-cam-wrap">
+        <video id="webcam-preview" autoplay muted></video>
+        <div class="cam-status-bar">
+          <span class="status-dot" id="cameraStatus"></span>
+          <span id="cameraStatusText">Initializing...</span>
+        </div>
+      </div>
+      <button class="btn-danger" id="submitExam">Submit</button>
+    </header>
+
+    <!-- Main Question Area -->
+    <main class="exam-main">
+      <div class="question-card">
+        <div class="question-number">Question <span id="currentQuestionNum">1</span> of <span id="totalQuestions">10</span></div>
+        <div class="question-text" id="questionText">Loading question...</div>
+        <ul class="options-list" id="optionsList"></ul>
+        <div class="question-nav">
+          <button class="btn-secondary" id="prevBtn">&#8592; Prev</button>
+          <button class="btn-mark-review" id="markReviewBtn" title="Mark for Review">&#128204;</button>
+          <button class="btn-secondary" id="nextBtn">Next &#8594;</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Sidebar: Question Navigator Only -->
+    <aside class="exam-sidebar">
+      <div class="q-legend-grid">
+        <div class="q-legend-item">
+          <div class="q-icon-shape answered"><span id="lgAnswered">0</span></div>
+          <span class="q-legend-label">Answered</span>
+        </div>
+        <div class="q-legend-item">
+          <div class="q-icon-shape not-answered"><span id="lgNotAnswered">0</span></div>
+          <span class="q-legend-label">Not Answered</span>
+        </div>
+        <div class="q-legend-item">
+          <div class="q-icon-shape not-visited"><span id="lgNotVisited">10</span></div>
+          <span class="q-legend-label">Not Visited</span>
+        </div>
+        <div class="q-legend-item">
+          <div class="q-icon-shape marked"><span id="lgMarked">0</span></div>
+          <span class="q-legend-label">Marked</span>
+        </div>
+      </div>
+      <div class="q-section-title">📚 Data Structures</div>
+      <div class="question-grid" id="questionGrid"></div>
+    </aside>
+  </div>
+
+  <!-- Warning Overlay -->
+  <div class="warning-overlay" id="warningOverlay">
+    <div class="warning-box">
+      <div class="icon">⚠️</div>
+      <h2>Suspicious Activity Detected</h2>
+      <p id="warningMessage">Suspicious activity detected.</p>
+      <div class="warning-count" id="warningCount">Warnings: 0/3</div>
+      <button class="btn-primary" id="returnToExam">Return to Exam</button>
+    </div>
+  </div>
+
+  <!-- Submit Confirmation Overlay -->
+  <div class="result-overlay" id="submitConfirmOverlay">
+    <div class="result-box">
+      <div class="result-icon">📋</div>
+      <h2>Submit Exam?</h2>
+      <p>Please review your progress before submitting</p>
+      <div class="result-stats">
+        <div class="result-stat">
+          <span class="stat-icon">✅</span>
+          <span class="stat-val" id="confirmAnswered">0</span>
+          <span class="stat-lbl">Answered</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-icon">⬜</span>
+          <span class="stat-val" id="confirmSkipped">0</span>
+          <span class="stat-lbl">Skipped</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-icon">📝</span>
+          <span class="stat-val" id="confirmTotal">10</span>
+          <span class="stat-lbl">Total</span>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button class="btn-secondary" id="cancelSubmit">Go Back</button>
+        <button class="btn-danger" id="confirmSubmit">Submit Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Overlay -->
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-box">
+      <div class="result-icon">🎉</div>
+      <h2>Exam Submitted!</h2>
+      <p>Your responses have been recorded successfully</p>
+      <div class="result-stats">
+        <div class="result-stat">
+          <span class="stat-icon">✅</span>
+          <span class="stat-val" id="resultAnswered">0</span>
+          <span class="stat-lbl">Answered</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-icon">⬜</span>
+          <span class="stat-val" id="resultSkipped">0</span>
+          <span class="stat-lbl">Skipped</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-icon">📝</span>
+          <span class="stat-val" id="resultTotal">10</span>
+          <span class="stat-lbl">Total</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-icon">⚠️</span>
+          <span class="stat-val" id="resultWarnings">0</span>
+          <span class="stat-lbl">Warnings</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-icon">⏱️</span>
+          <span class="stat-val" id="resultTime">0m 0s</span>
+          <span class="stat-lbl">Time Taken</span>
+        </div>
+      </div>
+      <button class="btn-primary" id="goToLogin">Back to Login</button>
+    </div>
+  </div>
+
+  <!-- Exam Lock Badge -->
+  <div class="lock-badge">🔒 Exam Locked</div>
+
+  <!-- TensorFlow.js Face Detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
+  <script src="js/exam.js?v=11"></script>
+</body>
+</html>

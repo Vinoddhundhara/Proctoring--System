@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Proctoring System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="admin-layout">
+
+    <!-- Header -->
+    <header class="admin-header">
+      <div class="logo">📊 ProctorAdmin</div>
+      <div class="admin-header-right">
+        <div class="live-indicator"><span class="live-dot"></span> Live Monitoring</div>
+        <span class="admin-user">👤 <strong id="adminName">Admin</strong></span>
+        <button class="btn-secondary" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="admin-nav">
+      <div class="nav-item active" data-page="dashboard">📊 <span>Dashboard</span></div>
+      <div class="nav-item" data-page="sessions">📝 <span>Sessions</span></div>
+      <div class="nav-item" data-page="live">🔴 <span>Live Monitor</span></div>
+      <div class="nav-item" data-page="analytics">📈 <span>Analytics</span></div>
+      <div class="nav-item" data-page="reports">📄 <span>Reports</span></div>
+    </nav>
+
+    <!-- Content -->
+    <main class="admin-content">
+
+      <!-- ── DASHBOARD ── -->
+      <div id="dashboardPage" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Overview of all exam sessions and monitoring activity</p>
+          </div>
+          <button class="btn-secondary" id="refreshBtn">🔄 Refresh</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Sessions</div>
+            <div class="stat-value blue" id="totalSessions">0</div>
+            <div class="stat-trend up">↑ 12% this week</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Active Now</div>
+            <div class="stat-value green" id="activeSessions">0</div>
+            <div class="stat-trend">Live exams</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Flagged</div>
+            <div class="stat-value yellow" id="flaggedSessions">0</div>
+            <div class="stat-trend down">Needs review</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Violations</div>
+            <div class="stat-value red" id="totalViolations">0</div>
+            <div class="stat-trend down">↓ 5% vs last week</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Trust Score</div>
+            <div class="stat-value green" id="avgTrustScore">0%</div>
+            <div class="stat-trend up">AI Proctoring</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value blue" id="completedSessions">0</div>
+            <div class="stat-trend">Finished exams</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="chart-card">
+            <h3>Violations by Type</h3>
+            <canvas id="violationsChart" height="200"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Session Status Distribution</h3>
+            <canvas id="statusChart" height="200"></canvas>
+          </div>
+        </div>
+
+        <!-- Recent Sessions -->
+        <div class="table-card">
+          <div class="table-header">
+            <h3>Recent Sessions</h3>
+            <button class="btn-secondary" onclick="showPage('sessions')">View All →</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Exam</th>
+                <th>Start Time</th>
+                <th>Status</th>
+                <th>Trust Score</th>
+                <th>Warnings</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="sessionsTableBody">
+              <tr><td colspan="7" style="text-align:center;color:#64748b">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── SESSIONS ── -->
+      <div id="sessionsPage" class="page-content" style="display:none">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Exam Sessions</h1>
+            <p class="page-subtitle">All exam sessions with detailed monitoring data</p>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <input type="text" id="searchInput" placeholder="🔍 Search student..." class="search-input">
+            <select id="filterStatus" class="filter-select">
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+              <option value="flagged">Flagged</option>
+            </select>
+            <button class="btn-secondary" id="refreshSessions">🔄 Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Exam</th>
+                <th>Start Time</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Trust Score</th>
+                <th>Score</th>
+                <th>Warnings</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="allSessionsTableBody">
+              <tr><td colspan="9" style="text-align:center;color:#64748b">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── SESSION DETAIL ── -->
+      <div id="detailPage" class="page-content" style="display:none">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Session Detail</h1>
+            <p class="page-subtitle" id="detailSubtitle">Reviewing session</p>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn-secondary" id="backToSessions">← Back</button>
+            <button class="btn-primary" id="exportReportBtn" style="width:auto;padding:8px 18px">📄 Export PDF</button>
+          </div>
+        </div>
+
+        <!-- Trust Score Banner -->
+        <div class="trust-banner" id="trustBanner">
+          <div class="trust-score-circle" id="trustCircle">85%</div>
+          <div class="trust-info">
+            <div class="trust-label">AI Trust Score</div>
+            <div class="trust-desc" id="trustDesc">Low risk — Student behavior appears normal</div>
+          </div>
+          <div class="trust-badges" id="trustBadges"></div>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-card">
+            <h3>Session Information</h3>
+            <div class="detail-row"><span class="key">Session ID</span><span class="value" id="detailSessionId">-</span></div>
+            <div class="detail-row"><span class="key">Student</span><span class="value" id="detailStudent">-</span></div>
+            <div class="detail-row"><span class="key">Exam</span><span class="value" id="detailExam">-</span></div>
+            <div class="detail-row"><span class="key">Start Time</span><span class="value" id="detailStartTime">-</span></div>
+            <div class="detail-row"><span class="key">Duration</span><span class="value" id="detailDuration">-</span></div>
+            <div class="detail-row"><span class="key">Status</span><span class="value" id="detailStatus">-</span></div>
+            <div class="detail-row"><span class="key">Score</span><span class="value" id="detailScore">-</span></div>
+          </div>
+
+          <div class="detail-card">
+            <h3>Violation Summary</h3>
+            <div class="detail-row"><span class="key">Total Warnings</span><span class="value" id="detailWarnings">-</span></div>
+            <div class="detail-row"><span class="key">Tab Switches</span><span class="value" id="detailTabSwitches">-</span></div>
+            <div class="detail-row"><span class="key">Fullscreen Exits</span><span class="value" id="detailFullscreenExits">-</span></div>
+            <div class="detail-row"><span class="key">Camera Issues</span><span class="value" id="detailCameraDisconnects">-</span></div>
+            <div class="detail-row"><span class="key">Copy Attempts</span><span class="value" id="detailCopyAttempts">-</span></div>
+            <div class="detail-row"><span class="key">Face Violations</span><span class="value" id="detailFaceViolations">-</span></div>
+          </div>
+        </div>
+
+        <!-- Violation Timeline Chart -->
+        <div class="detail-card" style="margin-bottom:20px">
+          <h3>Violation Timeline</h3>
+          <canvas id="violationTimelineChart" height="80"></canvas>
+        </div>
+
+        <!-- Activity Timeline -->
+        <div class="detail-card">
+          <h3>Activity Timeline</h3>
+          <div id="activityTimeline" style="max-height:400px;overflow-y:auto;padding:8px 0"></div>
+        </div>
+      </div>
+
+      <!-- ── LIVE MONITOR ── -->
+      <div id="livePage" class="page-content" style="display:none">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">🔴 Live Monitor</h1>
+            <p class="page-subtitle">Real-time view of active exam sessions</p>
+          </div>
+          <div class="live-indicator"><span class="live-dot"></span> Auto-refreshing every 5s</div>
+        </div>
+        <div class="live-grid" id="liveGrid"></div>
+      </div>
+
+      <!-- ── ANALYTICS ── -->
+      <div id="analyticsPage" class="page-content" style="display:none">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Analytics</h1>
+            <p class="page-subtitle">Detailed insights and trends</p>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <h3>Daily Sessions (Last 7 Days)</h3>
+            <canvas id="dailySessionsChart" height="200"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Violation Trends</h3>
+            <canvas id="violationTrendChart" height="200"></canvas>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <h3>Trust Score Distribution</h3>
+            <canvas id="trustDistChart" height="200"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Top Violation Types</h3>
+            <canvas id="topViolationsChart" height="200"></canvas>
+          </div>
+        </div>
+
+        <div class="table-card" style="margin-top:24px">
+          <div class="table-header"><h3>Top Flagged Students</h3></div>
+          <table>
+            <thead>
+              <tr><th>Student</th><th>Sessions</th><th>Total Violations</th><th>Avg Trust Score</th><th>Risk Level</th></tr>
+            </thead>
+            <tbody id="flaggedStudentsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── REPORTS ── -->
+      <div id="reportsPage" class="page-content" style="display:none">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Reports</h1>
+            <p class="page-subtitle">Generate and export exam reports</p>
+          </div>
+        </div>
+
+        <div class="reports-grid">
+          <div class="report-card" onclick="generateReport('summary')">
+            <div class="report-icon">📊</div>
+            <h3>Summary Report</h3>
+            <p>Overall statistics for all sessions</p>
+            <button class="btn-primary" style="width:auto;padding:8px 20px;margin-top:12px">Generate</button>
+          </div>
+          <div class="report-card" onclick="generateReport('violations')">
+            <div class="report-icon">⚠️</div>
+            <h3>Violations Report</h3>
+            <p>All violations grouped by type and student</p>
+            <button class="btn-primary" style="width:auto;padding:8px 20px;margin-top:12px">Generate</button>
+          </div>
+          <div class="report-card" onclick="generateReport('flagged')">
+            <div class="report-icon">🚩</div>
+            <h3>Flagged Sessions</h3>
+            <p>All sessions marked as suspicious</p>
+            <button class="btn-primary" style="width:auto;padding:8px 20px;margin-top:12px">Generate</button>
+          </div>
+          <div class="report-card" onclick="generateReport('scores')">
+            <div class="report-icon">🎯</div>
+            <h3>Score Report</h3>
+            <p>Exam scores and performance data</p>
+            <button class="btn-primary" style="width:auto;padding:8px 20px;margin-top:12px">Generate</button>
+          </div>
+        </div>
+
+        <div id="reportOutput" style="display:none" class="table-card" style="margin-top:24px">
+          <div class="table-header">
+            <h3 id="reportTitle">Report</h3>
+            <button class="btn-secondary" onclick="downloadReport()">⬇️ Download CSV</button>
+          </div>
+          <div id="reportContent"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>

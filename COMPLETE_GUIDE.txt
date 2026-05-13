@@ -1,0 +1,499 @@
+================================================================================
+                    ONLINE PROCTORING SYSTEM
+                    Complete Setup & Run Guide
+================================================================================
+
+📋 TABLE OF CONTENTS
+--------------------
+1. What is This Project?
+2. Quick Start (3 Steps)
+3. Complete SQL Commands
+4. How to Run Frontend & Backend
+5. Testing Instructions
+6. Troubleshooting
+7. File Structure
+
+================================================================================
+1. WHAT IS THIS PROJECT?
+================================================================================
+
+An online exam proctoring system that monitors students during exams:
+- Records webcam/audio
+- Detects tab switches, fullscreen exits, copy attempts
+- Logs all events to MySQL database
+- Admin panel to review sessions
+
+Technology Stack:
+- Frontend: HTML, CSS, JavaScript
+- Backend: Spring Boot (Java 17)
+- Database: MySQL 8.0
+- Server: Embedded Tomcat
+
+================================================================================
+2. QUICK START (3 STEPS)
+================================================================================
+
+STEP 1: Setup Database
+----------------------
+mysql -u root -p
+
+Then run:
+CREATE DATABASE proctoring_db;
+CREATE USER 'proctoring_user'@'localhost' IDENTIFIED BY 'proctoring123';
+GRANT ALL PRIVILEGES ON proctoring_db.* TO 'proctoring_user'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+
+STEP 2: Run Backend
+-------------------
+cd proctoring-system/backend
+mvn clean install -DskipTests
+mvn spring-boot:run
+
+Wait for: "Proctoring System Backend Started"
+Keep this terminal open!
+
+STEP 3: Run Frontend
+--------------------
+Open NEW terminal:
+cd proctoring-system/frontend
+python -m http.server 5500
+
+Keep this terminal open too!
+
+STEP 4: Open Browser
+---------------------
+http://localhost:5500
+
+Login:
+Student: student123 / pass123
+Admin: admin / admin123
+
+================================================================================
+3. COMPLETE SQL COMMANDS
+================================================================================
+
+A. DATABASE SETUP
+-----------------
+-- Create database
+CREATE DATABASE proctoring_db;
+
+-- Use database
+USE proctoring_db;
+
+-- Create user
+CREATE USER 'proctoring_user'@'localhost' IDENTIFIED BY 'proctoring123';
+
+-- Grant privileges
+GRANT ALL PRIVILEGES ON proctoring_db.* TO 'proctoring_user'@'localhost';
+
+-- Apply changes
+FLUSH PRIVILEGES;
+
+-- Verify
+SHOW DATABASES;
+SELECT User, Host FROM mysql.user WHERE User = 'proctoring_user';
+
+-- Exit
+EXIT;
+
+B. VIEW DATA
+------------
+-- Login
+mysql -u proctoring_user -p proctoring_db
+Password: proctoring123
+
+-- Show tables
+SHOW TABLES;
+
+-- View sessions
+SELECT * FROM exam_sessions;
+
+-- View events
+SELECT * FROM event_logs ORDER BY timestamp DESC LIMIT 20;
+
+-- View recordings
+SELECT * FROM recordings;
+
+-- Statistics
+SELECT 
+    COUNT(*) as total_sessions,
+    SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active,
+    SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+    SUM(warning_count) as total_warnings
+FROM exam_sessions;
+
+-- Count violations
+SELECT 
+    event_type,
+    COUNT(*) as count
+FROM event_logs
+WHERE event_type IN ('TAB_SWITCH', 'FULLSCREEN_EXIT', 'CAMERA_DISCONNECT')
+GROUP BY event_type;
+
+-- Exit
+EXIT;
+
+C. TABLE STRUCTURES
+-------------------
+Tables created automatically by Spring Boot:
+
+1. exam_sessions
+   - id, session_id, user_id, user_name, exam_name
+   - start_time, end_time, duration, status
+   - warning_count, recording_path
+   - created_at, updated_at
+
+2. event_logs
+   - id, session_id, user_id
+   - event_type, event_message, timestamp
+   - created_at
+
+3. recordings
+   - id, session_id, user_id
+   - file_name, file_path, file_size
+   - chunk_number, uploaded_at
+
+================================================================================
+4. HOW TO RUN FRONTEND & BACKEND
+================================================================================
+
+A. BACKEND (Spring Boot)
+-------------------------
+
+Terminal 1:
+cd proctoring-system/backend
+
+Build:
+mvn clean install -DskipTests
+
+Run:
+mvn spring-boot:run
+
+Expected Output:
+===========================================
+Proctoring System Backend Started
+Server running on: http://localhost:8080
+===========================================
+
+Test:
+curl http://localhost:8080/api/sessions/all
+
+Expected Response:
+{"success":true,"sessions":[],"count":0}
+
+⚠️ Keep this terminal open!
+
+B. FRONTEND (HTML/CSS/JS)
+--------------------------
+
+Terminal 2 (NEW terminal):
+cd proctoring-system/frontend
+
+Run:
+python -m http.server 5500
+
+Alternative (Node.js):
+npx http-server -p 5500
+
+Alternative (PHP):
+php -S localhost:5500
+
+Expected Output:
+Serving HTTP on 0.0.0.0 port 5500 (http://0.0.0.0:5500/) ...
+
+Test:
+Open browser: http://localhost:5500
+
+⚠️ Keep this terminal open too!
+
+C. BOTH RUNNING
+----------------
+You should have:
+✅ Terminal 1: Backend running (port 8080)
+✅ Terminal 2: Frontend running (port 5500)
+✅ MySQL: Running (port 3306)
+✅ Browser: http://localhost:5500
+
+================================================================================
+5. TESTING INSTRUCTIONS
+================================================================================
+
+A. TEST AS STUDENT
+-------------------
+1. Open: http://localhost:5500
+2. Login:
+   User ID: student123
+   Password: pass123
+   Role: Student
+3. Click "Sign In"
+4. Allow camera/microphone permissions (REQUIRED!)
+5. Exam starts in fullscreen
+6. You'll see:
+   - Webcam feed (right side)
+   - Timer (top)
+   - Questions (center)
+   - Activity log (right)
+
+Test Violations:
+- Press Alt+Tab → Tab switch detected
+- Press ESC → Fullscreen exit detected
+- Try Ctrl+C → Copy blocked
+- Try Ctrl+V → Paste blocked
+
+7. Answer some questions
+8. Click "Submit Exam"
+
+B. TEST AS ADMIN
+-----------------
+1. Logout (redirected to login)
+2. Login:
+   User ID: admin
+   Password: admin123
+   Role: Admin
+3. Click "Sign In"
+4. Dashboard shows:
+   - Total sessions
+   - Active sessions
+   - Flagged sessions
+   - Total violations
+5. Click "View" on any session
+6. See:
+   - Session details
+   - Monitoring summary
+   - Recording player
+   - Activity timeline
+
+C. CHECK DATABASE
+-----------------
+mysql -u proctoring_user -p proctoring_db
+
+-- View session
+SELECT * FROM exam_sessions;
+
+-- View events
+SELECT * FROM event_logs ORDER BY timestamp DESC;
+
+-- Count violations
+SELECT event_type, COUNT(*) as count
+FROM event_logs
+GROUP BY event_type;
+
+EXIT;
+
+================================================================================
+6. TROUBLESHOOTING
+================================================================================
+
+PROBLEM: Port 8080 already in use
+SOLUTION:
+Windows: netstat -ano | findstr :8080
+         taskkill /PID <PID> /F
+Linux:   sudo lsof -i :8080
+         sudo kill -9 <PID>
+
+PROBLEM: Database connection failed
+SOLUTION:
+- Check MySQL is running
+  Windows: services.msc → MySQL80 → Start
+  Linux: sudo systemctl start mysql
+- Test: mysql -u proctoring_user -p
+
+PROBLEM: Camera not working
+SOLUTION:
+- Use Chrome or Firefox
+- Must use localhost (not 127.0.0.1)
+- Click "Allow" for camera permissions
+- Check browser settings
+
+PROBLEM: Maven build fails
+SOLUTION:
+mvn clean
+mvn clean install -U -DskipTests
+
+PROBLEM: Frontend can't connect
+SOLUTION:
+- Verify backend is running: curl http://localhost:8080/api/sessions/all
+- Check browser console (F12)
+- Verify CORS settings
+
+PROBLEM: Tables not created
+SOLUTION:
+- Check backend logs for errors
+- Tables are auto-created by Spring Boot
+- Verify database connection in application.properties
+
+================================================================================
+7. FILE STRUCTURE
+================================================================================
+
+proctoring-system/
+│
+├── Documentation (10 files)
+│   ├── START_HERE.md              ⭐ Read this first!
+│   ├── INDEX.md                   📚 Documentation index
+│   ├── README.md                  📖 Complete docs
+│   ├── QUICKSTART.md              ⚡ 5-minute setup
+│   ├── RUN_INSTRUCTIONS.md        🚀 How to run
+│   ├── SETUP_GUIDE.md             🔧 Detailed setup
+│   ├── DEPLOYMENT.md              🌐 Production deployment
+│   ├── PROJECT_SUMMARY.md         📊 Architecture overview
+│   ├── COMMANDS_CHEATSHEET.md     📋 Quick commands
+│   └── COMPLETE_GUIDE.txt         📄 This file
+│
+├── frontend/                      🎨 Client-side
+│   ├── index.html                 # Login page
+│   ├── exam.html                  # Exam interface
+│   ├── admin.html                 # Admin panel
+│   ├── css/style.css              # All styles
+│   └── js/
+│       ├── auth.js                # Authentication
+│       ├── exam.js                # Exam + monitoring
+│       └── admin.js               # Admin panel
+│
+├── backend/                       ⚙️ Server-side
+│   ├── src/main/java/com/proctoring/
+│   │   ├── ProctoringSystemApplication.java
+│   │   ├── model/                 # Entities
+│   │   ├── repository/            # Data access
+│   │   ├── service/               # Business logic
+│   │   ├── controller/            # REST APIs
+│   │   ├── dto/                   # DTOs
+│   │   └── config/                # Configuration
+│   ├── src/main/resources/
+│   │   └── application.properties # Config
+│   └── pom.xml                    # Dependencies
+│
+└── database/                      🗄️ SQL scripts
+    ├── schema.sql                 # Database structure
+    └── sample_queries.sql         # 50+ queries
+
+================================================================================
+8. QUICK REFERENCE
+================================================================================
+
+URLS:
+- Frontend: http://localhost:5500
+- Backend: http://localhost:8080
+- Database: localhost:3306
+
+CREDENTIALS:
+- Student: student123 / pass123
+- Admin: admin / admin123
+- Database: proctoring_user / proctoring123
+
+PORTS:
+- Frontend: 5500
+- Backend: 8080
+- MySQL: 3306
+
+START COMMANDS:
+Terminal 1: cd backend && mvn spring-boot:run
+Terminal 2: cd frontend && python -m http.server 5500
+Browser: http://localhost:5500
+
+STOP COMMANDS:
+- Backend: Ctrl+C in terminal 1
+- Frontend: Ctrl+C in terminal 2
+
+CHECK STATUS:
+- Backend: curl http://localhost:8080/api/sessions/all
+- Frontend: curl http://localhost:5500
+- Database: mysql -u proctoring_user -p -e "SELECT 1"
+
+================================================================================
+9. API ENDPOINTS
+================================================================================
+
+SESSION APIs:
+POST   /api/sessions/create          Create session
+PUT    /api/sessions/update          Update session
+POST   /api/sessions/end             End session
+GET    /api/sessions/{id}            Get session
+GET    /api/sessions/all             Get all sessions
+GET    /api/sessions/status/{status} Filter by status
+
+EVENT APIs:
+POST   /api/events/log               Log event
+GET    /api/events/session/{id}      Get session events
+GET    /api/events/all               Get all events
+
+RECORDING APIs:
+POST   /api/recording/upload         Upload chunk
+GET    /api/recording/session/{id}   Get recordings
+GET    /api/recording/download/{id}  Download recording
+
+================================================================================
+10. FEATURES
+================================================================================
+
+STUDENT FEATURES:
+✅ Webcam recording
+✅ Audio recording
+✅ Tab switch detection
+✅ Fullscreen monitoring
+✅ Copy/paste prevention
+✅ Right-click blocking
+✅ Keyboard shortcut blocking
+✅ Camera disconnect detection
+✅ Warning system (3 strikes)
+✅ Auto-submit on violations/timeout
+✅ Timer with countdown
+✅ Activity log
+✅ Question navigation
+
+ADMIN FEATURES:
+✅ Dashboard with statistics
+✅ Session list with filtering
+✅ Session details view
+✅ Recording playback
+✅ Activity timeline
+✅ Violation tracking
+✅ Search and sort
+
+BACKEND FEATURES:
+✅ REST APIs (20+ endpoints)
+✅ Session management
+✅ Event logging
+✅ File upload (chunked)
+✅ CORS support
+✅ Auto-create tables
+✅ Transaction management
+✅ Error handling
+
+================================================================================
+11. NEXT STEPS
+================================================================================
+
+After running successfully:
+1. ✅ Test all features
+2. ✅ Check database records
+3. ✅ Review documentation files
+4. ✅ Customize questions/colors
+5. ✅ Read DEPLOYMENT.md for production
+6. ✅ Add new features
+
+================================================================================
+12. SUPPORT
+================================================================================
+
+If you need help:
+1. Check START_HERE.md for step-by-step guide
+2. Check RUN_INSTRUCTIONS.md for troubleshooting
+3. Check COMMANDS_CHEATSHEET.md for quick commands
+4. Check database/sample_queries.sql for SQL help
+5. Review backend logs in terminal
+6. Check browser console (F12) for frontend errors
+
+================================================================================
+
+🎉 YOU'RE ALL SET!
+
+The complete proctoring system is ready to run. Follow the Quick Start section
+above to get started in 3 steps.
+
+For detailed information, read the documentation files listed in section 7.
+
+Happy Testing! 🚀
+
+================================================================================
